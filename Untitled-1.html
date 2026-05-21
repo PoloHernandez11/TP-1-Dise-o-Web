@@ -7,52 +7,51 @@
     <script src='https://code.jquery.com/jquery-1.12.4.js'></script>
     <script src='https://code.jquery.com/ui/1.12.1/jquery-ui.js'></script>
     <script>
-        const url = 'https://api.restful-api.dev/objects'
+        const url = 'https://6a0f7bd3d2a985707035824a.mockapi.io/schema'
 
         window.onload = function () {
             $('#popUp').hide()
             getObjects()
         }
 
-        //Promesas
+        // Promesas
 
         function loadObjects() {
-    return new Promise(function (resolve, reject) {
-        var request = new XMLHttpRequest()
-        request.open('GET', url)
+            return new Promise(function (resolve, reject) {
+                var request = new XMLHttpRequest()
+                request.open('GET', url)
 
-        request.onload = function () {
-            if (request.status == 200) {
-                resolve(JSON.parse(request.response))
-            } else {
-                reject(Error(request.statusText))
-            }
+                request.onload = function () {
+                    if (request.status == 200) {
+                        resolve(JSON.parse(request.response))
+                    } else {
+                        reject(Error(request.statusText))
+                    }
+                }
+
+                request.onerror = function () {
+                    reject(Error('Network error'))
+                }
+
+                request.send()
+            })
         }
-
-        request.onerror = function () {
-            reject(Error('Network error'))
-        }
-
-        request.send()
-    })
-}
 
         function addObject() {
             return new Promise(function (resolve, reject) {
                 var request = new XMLHttpRequest()
                 request.open('POST', url)
                 request.setRequestHeader('Content-Type', 'application/json')
-                var data = JSON.stringify({
-                    'surname': document.getElementById('surname').value,
-                    'dni': document.getElementById('dni').value
-                })
+
                 var object = JSON.stringify({
-                    'name': document.getElementById('name').value,
-                    'data': data
+                    'Name':   document.getElementById('name').value,
+                    'Surame': document.getElementById('surname').value,
+                    'Dni':    document.getElementById('dni').value
                 })
+
                 request.onload = function () {
-                    if (request.status == 200) {
-                        resolve(request.response)
+                    if (request.status == 200 || request.status == 201) {
+                        resolve(JSON.parse(request.response))
                     } else {
                         reject(Error(request.statusText))
                     }
@@ -85,16 +84,16 @@
         function modifyObject() {
             return new Promise(function (resolve, reject) {
                 var request = new XMLHttpRequest()
-                request.open('PUT', url + `/${document.getElementsByName('id2')[0].value}`)
+                var id = document.getElementsByName('id2')[0].value
+                request.open('PUT', url + `/${id}`)
                 request.setRequestHeader('Content-Type', 'application/json')
-                var data = JSON.stringify({
-                    'surname': document.getElementsByName('surname2')[0].value,
-                    'dni': document.getElementsByName('dni2')[0].value
-                })
+
                 var object = JSON.stringify({
-                    'name': document.getElementsByName('name2')[0].value,
-                    'data': data
+                    'Name':   document.getElementsByName('name2')[0].value,
+                    'Surame': document.getElementsByName('surname2')[0].value,
+                    'Dni':    document.getElementsByName('dni2')[0].value
                 })
+
                 request.onload = function () {
                     if (request.status == 200) {
                         resolve(request.response)
@@ -109,16 +108,14 @@
             })
         }
 
-        //Funciones de Promesas
+        // Funciones de Promesas
 
         function getObjects() {
             loadObjects().then(response => {
                 var tbody = document.querySelector('tbody')
                 tbody.innerHTML = ''
                 response.forEach(object => {
-                    if (object.data !== null && Object.hasOwn(object.data, 'surname') && Object.hasOwn(object.data, 'dni')) {
-                        insertTr(object, false)
-                    }
+                    insertTr(object, true)
                 })
             }).catch(reason => {
                 console.error(reason)
@@ -129,10 +126,7 @@
             if (document.getElementById('name').value.trim() !== '' &&
                 document.getElementById('surname').value.trim() !== '' &&
                 document.getElementById('dni').value.trim() !== '') {
-                addObject().then((response) => {
-                    var object = JSON.parse(response)
-                    var data = JSON.parse(object.data)
-                    object.data = data
+                addObject().then((object) => {
                     insertTr(object, true)
                 }).catch(reason => {
                     console.error(reason)
@@ -144,7 +138,7 @@
             removeObject(object.id).then(() => {
                 var rows = document.querySelectorAll('tr')
                 rows.forEach(row => {
-                    if (row.getAttribute('id') === object.id) {
+                    if (row.getAttribute('id') === String(object.id)) {
                         row.remove()
                         clearInputs()
                     }
@@ -159,23 +153,22 @@
                 document.getElementsByName('surname2')[0].value.trim() !== '' &&
                 document.getElementsByName('dni2')[0].value.trim() !== '') {
                 modifyObject().then(() => {
+                    var id = document.getElementsByName('id2')[0].value
                     var rows = document.querySelectorAll('tr')
                     rows.forEach(row => {
-                        if (row.getAttribute('id') === document.getElementsByName('id2')[0].value) {
-                            var data = JSON.stringify({
-                                'surname': document.getElementsByName('surname2')[0].value,
-                                'dni': document.getElementsByName('dni2')[0].value
-                            })
-                            var object = JSON.stringify({
-                                'id': document.getElementsByName('id2')[0].value,
-                                'name': document.getElementsByName('name2')[0].value,
-                                'data': data
-                            })
-                            row.childNodes[1].innerHTML = document.getElementsByName('name2')[0].value,
-                            row.childNodes[2].innerHTML = document.getElementsByName('surname2')[0].value,
-                            row.childNodes[3].innerHTML = document.getElementsByName('dni2')[0].value
-                            row.childNodes[4].innerHTML = `<button onclick='viewObject(${object})'>VIEW</button>`
-                            row.childNodes[5].innerHTML = `<button onclick='deleteObject(${object})'>DELETE</button>`
+                        if (row.getAttribute('id') === id) {
+                            var object = {
+                                id:     id,
+                                Name:   document.getElementsByName('name2')[0].value,
+                                Surame: document.getElementsByName('surname2')[0].value,
+                                Dni:    document.getElementsByName('dni2')[0].value
+                            }
+                            row.childNodes[1].innerHTML = object.id
+                            row.childNodes[2].innerHTML = object.Name
+                            row.childNodes[3].innerHTML = object.Surame
+                            row.childNodes[4].innerHTML = object.Dni
+                            row.childNodes[5].innerHTML = `<button onclick='viewObject(${JSON.stringify(object).replace(/"/g, "&quot;")})'>VIEW</button>`
+                            row.childNodes[6].innerHTML = `<button onclick='deleteObject(${JSON.stringify(object).replace(/"/g, "&quot;")})'>DELETE</button>`
                         }
                     })
                     $('#popUp').dialog('close')
@@ -186,47 +179,57 @@
             }
         }
 
-        //Funciones para agregar cosas en la tabla
+        // Funciones para agregar cosas en la tabla
 
         function insertTr(object, canChange) {
             var tbody = document.querySelector('tbody')
             var row = tbody.insertRow()
             row.setAttribute('id', object.id)
-            var id = row.insertCell()
-            id.innerHTML = object.id
-            var name = row.insertCell()
-            name.innerHTML = object.name
-            var surname = row.insertCell()
-            surname.innerHTML = object.data.surname
-            var dni = row.insertCell()
-            dni.innerHTML = object.data.dni
-            var data = JSON.stringify({
-                'surname': object.data.surname,
-                'dni': object.data.dni
-            })
-            var object = JSON.stringify({
-                'id': object.id,
-                'name': object.name,
-                'data': data
-            })
+
+            var cellId = row.insertCell()
+            cellId.innerHTML = object.id
+
+            var cellName = row.insertCell()
+            cellName.innerHTML = object.Name
+
+            var cellSurname = row.insertCell()
+            cellSurname.innerHTML = object.Surame
+
+            var cellDni = row.insertCell()
+            cellDni.innerHTML = object.Dni
+
             if (canChange) {
+                var objStr = JSON.stringify(object).replace(/"/g, '&quot;')
                 var view = row.insertCell()
-                view.innerHTML = `<button onclick='viewObject(${object})'>VIEW</button>`
+                view.innerHTML = `<button onclick='viewObject(JSON.parse(this.closest("tr").dataset.obj))'>VIEW</button>`
                 var del = row.insertCell()
-                del.innerHTML = `<button onclick='deleteObject(${object})'>DELETE</button>`
+                del.innerHTML = `<button onclick='deleteObject(JSON.parse(this.closest("tr").dataset.obj))'>DELETE</button>`
+                row.dataset.obj = JSON.stringify(object)
+                // Rewrite with proper handlers
+                view.innerHTML = `<button onclick='viewObjectById("${object.id}")'>VIEW</button>`
+                del.innerHTML  = `<button onclick='deleteObjectById("${object.id}")'>DELETE</button>`
             }
+
             clearInputs()
         }
 
-        function viewObject(object) {
-            var data = JSON.parse(object.data)
-            document.getElementsByName('id2')[0].value = object.id
-            document.getElementsByName('name2')[0].value = object.name
-            document.getElementsByName('surname2')[0].value = data.surname
-            document.getElementsByName('dni2')[0].value = data.dni
-            $('#popUp').dialog({
-                closeText: ''
-            }).css('font-size', '15px')
+        function getRowObject(id) {
+            var row = document.getElementById(String(id))
+            return JSON.parse(row.dataset.obj)
+        }
+
+        function viewObjectById(id) {
+            var object = getRowObject(id)
+            document.getElementsByName('id2')[0].value      = object.id
+            document.getElementsByName('name2')[0].value    = object.Name
+            document.getElementsByName('surname2')[0].value = object.Surame
+            document.getElementsByName('dni2')[0].value     = object.Dni
+            $('#popUp').dialog({ closeText: '' }).css('font-size', '15px')
+        }
+
+        function deleteObjectById(id) {
+            var object = getRowObject(id)
+            deleteObject(object)
         }
 
         function clearInputs() {
@@ -265,19 +268,19 @@
     <div id='popUp' style="overflow-x: hidden">
         <table>
             <tr>
-                <td><label for='id2' style='font-weight: bold'>ID</label></td>
+                <td><label style='font-weight: bold'>ID</label></td>
                 <td><input name='id2' style='text-align: right' readonly /></td>
             </tr>
             <tr>
-                <td><label for='name2' style='font-weight: bold'>NAME</label></td>
+                <td><label style='font-weight: bold'>NAME</label></td>
                 <td><input name='name2' style='text-align: right' /></td>
             </tr>
             <tr>
-                <td><label for='surname2' style='font-weight: bold'>SURNAME</label></td>
+                <td><label style='font-weight: bold'>SURNAME</label></td>
                 <td><input name='surname2' style='text-align: right' /></td>
             </tr>
             <tr>
-                <td><label for='dni2' style='font-weight: bold'>DNI</label></td>
+                <td><label style='font-weight: bold'>DNI</label></td>
                 <td><input name='dni2' style='text-align: right' /></td>
             </tr>
             <tr>
